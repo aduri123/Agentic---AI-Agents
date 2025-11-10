@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agentic Geospatial — Compact Agent Cards (Tabs + On/Off)</title>
+<style>
+  :root{
+    --bg1:#FFFFFF;
+    --bg2:#F2F4FF;
+    --card:#ffffff;
+    --text:#0A0A18;
+    --muted:#4A4A5A;
+    --accent:#0058FF;
+    --ok:#00A36C;
+    --warn:#C07A00;
+    --act:#0058FF;
+    --border:#D0D5E5;
+    --chip:#F1F4FF;
+    --chip-bd:#C5D0EE;
+    --chip-txt:#1A1A2E;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter, Segoe UI, Arial, sans-serif;color:var(--text);background:#FFFFFF;}
+  header{padding:22px 20px;border-bottom:1px solid var(--border);position:sticky;top:0;background:linear-gradient(135deg,var(--bg1),var(--bg2));z-index:10}
+  h1{margin:0;font-size:26px;letter-spacing:.2px}
+  .subtitle{margin:4px 0 0;color:var(--muted);font-size:13px}
+
+  /* Tabs */
+  .tabs{display:flex;gap:10px;overflow:auto;padding:12px 16px 10px;margin:0;border-bottom:1px solid var(--border);background:rgba(10,15,26,.35)}
+  .tab{white-space:nowrap;border:1px solid var(--border);background:#0e1f4a;color:#9ec2ff;border-radius:999px;padding:8px 12px;font-size:13px;cursor:pointer;user-select:none}
+  .tab.active{outline:2px solid var(--accent); color:#fff}
+
+  main{padding:16px}
+
+  /* Card */
+  .card{max-width:1100px;margin:14px auto;background:rgba(10,15,26,.35);border:1px solid var(--border);border-radius:18px;padding:18px;position:relative}
+  .card-header{display:flex;align-items:center;gap:12px}
+  .badge{display:inline-flex;align-items:center;gap:8px;background:#0e1f4a;border:1px solid var(--border);color:#fff;padding:8px 12px;border-radius:12px}
+  .status-dot{width:10px;height:10px;border-radius:999px;background:#666;border:1px solid #333}
+  .status-on{background:var(--ok)!important;border-color:#0c6}
+  .title{font-size:20px;margin:0}
+
+  /* Toggle */
+  .toggle{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .switch{position:relative;width:52px;height:28px;background:#21305f;border-radius:999px;border:1px solid var(--border);cursor:pointer}
+  .knob{position:absolute;top:2px;left:2px;width:24px;height:24px;background:#9fb6ff;border-radius:50%;transition:.2s}
+  .switch.on{background:#083;}
+  .switch.on .knob{left:26px;background:#cfffef}
+  .toggle label{font-size:13px;color:var(--muted)}
+
+  /* Chips grid */
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .block{background:#0f1a3b;border:1px solid var(--border);border-radius:14px;padding:12px}
+  .block h3{margin:0 0 8px;font-size:14px;color:var(--accent)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{background:var(--chip);border:1px solid var(--chip-bd);color:var(--chip-txt);padding:6px 10px;border-radius:999px;font-size:12px}
+
+  /* Sticky mini-legend */
+  .legend{position:sticky;top:70px;display:flex;gap:10px;flex-wrap:wrap;margin:10px auto;max-width:1100px}
+  .legend .chip{opacity:.85}
+
+  /* Muted state when OFF */
+  .off .block,.off .chips .chip,.off .badge{filter:grayscale(30%);opacity:.6}
+  .off .title{opacity:.8}
+
+  /* Footer note */
+  .note{max-width:1100px;margin:10px auto;color:#cfe1ff;font-size:12px;opacity:.9}
+</style>
+</head>
+<body>
+  <header>
+    <h1>Agentic Geospatial — AI Agents</h1>
+    <div class="subtitle">One agent visible at a time • ON/OFF switch • SPAR chips (Sense, Plan, Act, Reflect) + Output + Tools</div>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs" id="tabs"></div>
+
+  <!-- Sticky mini legend -->
+  <div class="legend">
+    <span class="chip">Sense</span>
+    <span class="chip">Plan</span>
+    <span class="chip">Act</span>
+    <span class="chip">Reflect</span>
+    <span class="chip">Output</span>
+    <span class="chip">Tools</span>
+  </div>
+
+  <!-- CARD -->
+  <main>
+    <section class="card off" id="card">
+      <div class="card-header">
+        <div class="badge"><span class="status-dot" id="dot"></span><span id="domain">—</span></div>
+        <h2 class="title" id="title">Loading…</h2>
+        <div class="toggle">
+          <label>Agent</label>
+          <div class="switch" id="switch"><div class="knob"></div></div>
+          <span id="switchLabel" style="font-size:12px;color:#9ee">OFF</span>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="block"><h3>Sense</h3><div class="chips" id="sense"></div></div>
+        <div class="block"><h3>Plan</h3><div class="chips" id="plan"></div></div>
+        <div class="block"><h3>Act</h3><div class="chips" id="act"></div></div>
+        <div class="block"><h3>Reflect</h3><div class="chips" id="reflect"></div></div>
+        <div class="block"><h3>Output</h3><div class="chips" id="output"></div></div>
+        <div class="block"><h3>Technology &amp; Tools</h3><div class="chips" id="tools"></div></div>
+      </div>
+    </section>
+
+    
+  </main>
+
+<script>
+  // --- DATA ---------------------------------------------------------------
+  const AGENTS = [
+    {
+      key:"urban", title:"🏙️ Urban Planning Agent", domain:"Urban Planning & Development",
+      sense:["BIM/IFC","Zoning layers","Site drawings","By‑laws index"],
+      plan:["Land‑use/height/density rules","Setbacks • FAR • frontage"],
+      act:["Spatial validation","Overlay checks","Alternatives draft"],
+      reflect:["Log exceptions","Tune prompts/rules"],
+      output:["Zoning conformance summary","Policy‑linked notes"],
+      tools:["ArcGIS Pro","ArcGIS Knowledge","ArcPy","ArcGIS API for Python","LangChain/LangGraph","LLMs","FastAPI","Workflow Manager"]
+    },
+    {
+      key:"permit", title:"🏗️ Building Permit Agent", domain:"Building Permit System",
+      sense:["IFC/BIM submissions","Zoning maps","Code clauses"],
+      plan:["Setbacks • Heights • FAR/coverage","Occupancy • Parking"],
+      act:["Geoprocess & geometry checks","Inspection plan • conditions"],
+      reflect:["Audit trail write‑back","Refine prompts/rules"],
+      output:["Compliance summary","Policy‑linked evidence pack"],
+      tools:["ArcGIS Pro","ArcGIS Urban","ArcGIS Knowledge","Workflow Manager","GeoAnalytics/ModelBuilder","LangChain","LLMs","FastAPI"]
+    },
+    {
+      key:"dig", title:"🚧 Street Digging Permit Agent", domain:"Street Digging Permit System",
+      sense:["Utility corridors","Road centerlines","As‑builts","Traffic windows"],
+      plan:["Cross‑utility NOC/clash reasoning","Diversions • reinstatement"],
+      act:["Coordinate approvals","Schedule inspections","Geo‑photos capture"],
+      reflect:["SLA tracking","Pavement condition feedback"],
+      output:["Approved corridor works","Reinstatement certificate"],
+      tools:["ArcGIS Utility Network","Roads & Highways","ArcGIS Knowledge","Workflow Manager","Field Maps","Survey123","LangChain","LLMs","FastAPI"]
+    },
+    {
+      key:"registry", title:"🏠 Land Registry Agent", domain:"Survey & Land Registry",
+      sense:["Parcels • surveys • titles","Encumbrances","Lineage tables"],
+      plan:["Boundary & ownership checks","Graph reasoning parcel–survey–title"],
+      act:["Propose geometry/record fixes","Generate review tasks"],
+      reflect:["Store audit trails","Learn from adjudication"],
+      output:["Validated registry consistency","Traceable correction proposals"],
+      tools:["Parcel Fabric","ArcGIS Knowledge","ArcGIS Pro Survey tools","GeoAnalytics","LangChain","LLMs","FastAPI"]
+    },
+    {
+      key:"env", title:"🌿 Environmental Works Agent", domain:"Environmental Works",
+      sense:["Satellite imagery","Sensors","EIA datasets","Protected areas"],
+      plan:["Impact scoring","Sensitivity models","Policy thresholds"],
+      act:["Alerts","Mitigation recommendations","Enforcement routing"],
+      reflect:["Calibrate rules","Update monitoring priorities"],
+      output:["Mitigation actions","Compliance dashboard"],
+      tools:["ArcGIS Image/Analyst","Deep Learning Studio","ArcGIS Knowledge","ArcGIS Velocity","RAG (LangChain)","LLMs"]
+    },
+    {
+      key:"facilities", title:"🏫 Facilities Agent", domain:"Public Buildings & Facilities",
+      sense:["BMS/IoT telemetry","Facility inventory","Work orders","Floor plans"],
+      plan:["Asset health scoring","Preventive schedules","CAPEX options"],
+      act:["Issue work orders","Schedule inspections"],
+      reflect:["Lifecycle updates","KPI tracking"],
+      output:["Higher uptime","Safety dashboards"],
+      tools:["ArcGIS Indoors","Field Maps","Workflow Manager","ArcGIS Knowledge","ArcGIS Dashboards"]
+    },
+    {
+      key:"change", title:"🛰️ Change Detection Agent", domain:"Remote Sensing & EO",
+      sense:["Drone imagery","LiDAR","Satellite feeds","AOIs & capture plans"],
+      plan:["Choose change/cls strategy","Legal cross‑checks"],
+      act:["Orthos/point clouds","Segmentation","Footprints & measures"],
+      reflect:["Threshold calibration","Evidence generation"],
+      output:["Change maps & footprints","Evidence packs"],
+      tools:["Drone2Map","ArcGIS Pro (Image/3D)","ArcGIS Image","U‑Net/RandLA‑Net","ArcGIS Knowledge","ArcGIS API for Python","LangChain","LLMs"]
+    },
+    {
+      key:"municipal", title:"🏛️ Municipal Service Agent", domain:"Municipality",
+      sense:["Permits","Complaints","Work orders","Open data & KPIs"],
+      plan:["Service‑demand & priority analysis","Policy alignment"],
+      act:["Automate inspections","Dispatch maintenance"],
+      reflect:["Outcome learning","SOP updates"],
+      output:["Improved service delivery","Performance dashboards"],
+      tools:["ArcGIS Hub","Workflow Manager","ArcGIS Velocity","ArcGIS Knowledge","LangChain Agents","LLMs","FastAPI"]
+    },
+    {
+      key:"resources", title:"🌳 Resources Agent", domain:"Natural Resources",
+      sense:["RS time series","Field observations","Inventories"],
+      plan:["Condition assessments","Trends"],
+      act:["Conservation actions","Resource allocation"],
+      reflect:["Effectiveness eval","Indicator adjust"],
+      output:["Sustainability metrics","Priority maps"],
+      tools:["Survey123","ArcGIS Velocity","ArcGIS Knowledge","Time‑series GeoAI","LangGraph planners","LLMs"]
+    },
+    {
+      key:"realestate", title:"🏢 Real Estate Agent", domain:"Real Estate",
+      sense:["Property • valuation • zoning","Registry data","Transactions & comps"],
+      plan:["Market trends","Demand signals","Compliance checks"],
+      act:["Auto valuation","Verification","Investor/permit briefs"],
+      reflect:["Update pricing models","Refine features"],
+      output:["Market intelligence","Transparent reports"],
+      tools:["ArcGIS Urban","ArcGIS Dashboards","ArcGIS Knowledge","GeoAnalytics","LangChain","LLMs","FastAPI"]
+    }
+  ];
+
+  // --- RENDER -------------------------------------------------------------
+  const tabs = document.getElementById('tabs');
+  const card = document.getElementById('card');
+  const dot = document.getElementById('dot');
+  const title = document.getElementById('title');
+  const domain = document.getElementById('domain');
+  const sw = document.getElementById('switch');
+  const switchLabel = document.getElementById('switchLabel');
+  const slots = {
+    sense:document.getElementById('sense'),
+    plan:document.getElementById('plan'),
+    act:document.getElementById('act'),
+    reflect:document.getElementById('reflect'),
+    output:document.getElementById('output'),
+    tools:document.getElementById('tools'),
+  };
+
+  function chip(txt){ const s=document.createElement('span'); s.className='chip'; s.textContent=txt; return s; }
+  function fill(list, arr){ list.innerHTML=''; arr.forEach(x=>list.appendChild(chip(x))); }
+
+  function render(agent){
+    title.textContent = agent.title;
+    domain.textContent = agent.domain;
+    fill(slots.sense, agent.sense);
+    fill(slots.plan, agent.plan);
+    fill(slots.act, agent.act);
+    fill(slots.reflect, agent.reflect);
+    fill(slots.output, agent.output);
+    fill(slots.tools, agent.tools);
+  }
+
+  function makeTabs(){
+    tabs.innerHTML='';
+    AGENTS.forEach((a,i)=>{
+      const t=document.createElement('button');
+      t.className='tab'+(i===0?' active':'');
+      t.textContent=a.title.replace(/^[^\s]+\s/,''); // drop emoji in tab text
+      t.addEventListener('click',()=>{
+        document.querySelectorAll('.tab').forEach(el=>el.classList.remove('active'));
+        t.classList.add('active');
+        render(a);
+      });
+      tabs.appendChild(t);
+    });
+  }
+
+  // Toggle
+  function setOn(on){
+    if(on){
+      card.classList.remove('off');
+      sw.classList.add('on');
+      dot.classList.add('status-on');
+      switchLabel.textContent='ON';
+    }else{
+      card.classList.add('off');
+      sw.classList.remove('on');
+      dot.classList.remove('status-on');
+      switchLabel.textContent='OFF';
+    }
+  }
+  sw.addEventListener('click',()=> setOn(!sw.classList.contains('on')));
+
+  // Init
+  makeTabs();
+  render(AGENTS[0]);
+  setOn(false);
+</script>
+</body>
+</html>
